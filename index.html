@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7650b5">
+<title>DAYORA - by Pi World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5fc;color:#252136;font-family:Arial,sans-serif}
+header{background:linear-gradient(135deg,#56348e,#9566d0);color:white;padding:27px 22px 32px;border-radius:0 0 28px 28px}
+.brand{font-size:27px;font-weight:800;letter-spacing:2px}
+.sub{font-size:12px;opacity:.85;margin-top:5px}
+.date{margin-top:28px;font-size:14px;opacity:.9}
+h1{font-size:27px;margin:9px 0}
+header p{font-size:14px;opacity:.9}
+main{padding:20px;max-width:600px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-2px}
+.stat{background:white;padding:15px 8px;border-radius:15px;text-align:center;box-shadow:0 3px 15px #ddd5ed}
+.stat strong{display:block;font-size:23px;color:#7951b5}
+.stat span{font-size:11px;color:#777}
+.section{margin-top:25px}
+.section-head{display:flex;justify-content:space-between;align-items:center}
+h2{font-size:18px;margin:0 0 13px}
+.card{background:white;padding:16px;border-radius:16px;margin-bottom:10px;box-shadow:0 3px 14px #e9e3f0}
+.task{display:flex;align-items:center;gap:10px}
+.task input{width:19px;height:19px;accent-color:#8054bb}
+.task.done .task-name{text-decoration:line-through;color:#aaa}
+.task-name{flex:1;font-size:14px}
+.time{font-size:12px;color:#9876bd}
+button{border:0;cursor:pointer;font-size:14px}
+.add{background:#8054bb;color:white;padding:11px 15px;border-radius:10px}
+.add:active{opacity:.8}
+input[type=text]{width:100%;padding:13px;border:1px solid #ddd5e8;border-radius:11px;font-size:14px;outline-color:#8054bb}
+.form{display:flex;gap:8px;margin-top:12px}
+.form input{flex:1;min-width:0}
+.habit{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.habit button{background:#eee5fa;color:#7049a5;padding:8px 12px;border-radius:9px}
+.goal{font-size:14px;line-height:1.5}
+.progress{height:8px;background:#eee8f5;border-radius:10px;margin-top:10px;overflow:hidden}
+.bar{height:100%;background:#9568ca;width:0%;border-radius:10px}
+footer{text-align:center;color:#999;font-size:11px;padding:30px 10px}
+nav{position:sticky;bottom:0;background:white;display:flex;justify-content:space-around;padding:13px 4px;box-shadow:0 -3px 15px #ddd8e8}
+nav a{color:#7951b5;text-decoration:none;font-size:12px;text-align:center}
+.empty{color:#999;font-size:13px;padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">DAYORA</div>
+  <div class="sub">BY PI WORLD · MAKE EVERY DAY COUNT</div>
+  <div class="date" id="date"></div>
+  <h1>Good day! 👋</h1>
+  <p>Make today meaningful. One step at a time.</p>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat"><strong id="total">0</strong><span>Total Tasks</span></div>
+    <div class="stat"><strong id="done">0</strong><span>Completed</span></div>
+    <div class="stat"><strong id="percent">0%</strong><span>Progress</span></div>
+  </div>
+
+  <section class="section" id="tasks">
+    <div class="section-head"><h2>Today's Tasks</h2></div>
+    <div id="taskList"></div>
+    <div class="form">
+      <input id="taskInput" type="text" placeholder="Add a new task...">
+      <button class="add" onclick="addTask()">+ Add</button>
+    </div>
+  </section>
+
+  <section class="section" id="routine">
+    <h2>Daily Routine</h2>
+    <div class="card">
+      <div class="task"><span>🌅</span><span class="task-name">Morning routine</span><span class="time">Morning</span></div>
+    </div>
+    <div class="card">
+      <div class="task"><span>💼</span><span class="task-name">Work & learning</span><span class="time">Daytime</span></div>
+    </div>
+    <div class="card">
+      <div class="task"><span>🌙</span><span class="task-name">Evening reflection</span><span class="time">Evening</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="habits">
+    <h2>Daily Habits</h2>
+    <div class="card habit">
+      <span>💧 Drink water</span>
+      <button onclick="habit(this)">Mark done</button>
+    </div>
+    <div class="card habit">
+      <span>📚 Read something</span>
+      <button onclick="habit(this)">Mark done</button>
+    </div>
+    <div class="card habit">
+      <span>🏃 Exercise</span>
+      <button onclick="habit(this)">Mark done</button>
+    </div>
+  </section>
+
+  <section class="section" id="goals">
+    <h2>My Daily Goal</h2>
+    <div class="card goal">
+      <strong>✨ Make progress every day</strong>
+      <p>Small actions today create a better tomorrow.</p>
+      <div class="progress"><div class="bar" id="goalBar"></div></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <a href="#">🏠<br>Home</a>
+  <a href="#tasks">✓<br>Tasks</a>
+  <a href="#routine">◷<br>Routine</a>
+  <a href="#habits">♡<br>Habits</a>
+  <a href="#goals">☆<br>Goals</a>
+</nav>
+
+<footer>DAYORA by Pi World · Your day, your way.</footer>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("dayoraTasks")||"[]");
+
+function save(){
+  localStorage.setItem("dayoraTasks",JSON.stringify(tasks));
+  render();
+}
+function addTask(){
+  const input=document.getElementById("taskInput");
+  const value=input.value.trim();
+  if(!value)return;
+  tasks.push({text:value,done:false});
+  input.value="";
+  save();
+}
+function toggleTask(i){
+  tasks[i].done=!tasks[i].done;
+  save();
+}
+function deleteTask(i){
+  tasks.splice(i,1);
+  save();
+}
+function render(){
+  const list=document.getElementById("taskList");
+  list.innerHTML="";
+  if(!tasks.length)list.innerHTML='<div class="empty">No tasks yet. Add your first task!</div>';
+  tasks.forEach((t,i)=>{
+    const item=document.createElement("div");
+    item.className="card task"+(t.done?" done":"");
+    const check=document.createElement("input");
+    check.type="checkbox";
+    check.checked=t.done;
+    check.onchange=()=>toggleTask(i);
+    const name=document.createElement("span");
+    name.className="task-name";
+    name.textContent=t.text;
+    const del=document.createElement("button");
+    del.textContent="✕";
+    del.style.color="#aa7799";
+    del.onclick=()=>deleteTask(i);
+    item.append(check,name,del);
+    list.appendChild(item);
+  });
+  const completed=tasks.filter(t=>t.done).length;
+  document.getElementById("total").textContent=tasks.length;
+  document.getElementById("done").textContent=completed;
+  const pct=tasks.length?Math.round(completed/tasks.length*100):0;
+  document.getElementById("percent").textContent=pct+"%";
+  document.getElementById("goalBar").style.width=pct+"%";
+}
+function habit(btn){
+  const done=btn.textContent==="Done ✓";
+  btn.textContent=done?"Mark done":"Done ✓";
+  btn.style.background=done?"#eee5fa":"#e2f5e7";
+  btn.style.color=done?"#7049a5":"#32804c";
+}
+document.getElementById("taskInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter")addTask();
+});
+document.getElementById("date").textContent=
+  new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+render();
+</script>
+</body>
+</html>
