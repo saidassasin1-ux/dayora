@@ -16,7 +16,7 @@ header{background:linear-gradient(135deg,#56348e,#9566d0);color:white;padding:27
 h1{font-size:27px;margin:9px 0}
 header p{font-size:14px;opacity:.9}
 main{padding:20px;max-width:600px;margin:auto}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:-2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{background:white;padding:15px 8px;border-radius:15px;text-align:center;box-shadow:0 3px 15px #ddd5ed}
 .stat strong{display:block;font-size:23px;color:#7951b5}
 .stat span{font-size:11px;color:#777}
@@ -27,7 +27,7 @@ h2{font-size:18px;margin:0 0 13px}
 .task{display:flex;align-items:center;gap:10px}
 .task input{width:19px;height:19px;accent-color:#8054bb}
 .task.done .task-name{text-decoration:line-through;color:#aaa}
-.task-name{flex:1;font-size:14px}
+.task-name{flex:1;font-size:14px;overflow-wrap:anywhere}
 .time{font-size:12px;color:#9876bd}
 button{border:0;cursor:pointer;font-size:14px}
 .add{background:#8054bb;color:white;padding:11px 15px;border-radius:10px}
@@ -35,8 +35,12 @@ button{border:0;cursor:pointer;font-size:14px}
 input[type=text]{width:100%;padding:13px;border:1px solid #ddd5e8;border-radius:11px;font-size:14px;outline-color:#8054bb}
 .form{display:flex;gap:8px;margin-top:12px}
 .form input{flex:1;min-width:0}
-.habit{display:flex;align-items:center;justify-content:space-between;font-size:14px}
-.habit button{background:#eee5fa;color:#7049a5;padding:8px 12px;border-radius:9px}
+.habit{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px}
+.habit-name{flex:1;overflow-wrap:anywhere}
+.habit button{background:#eee5fa;color:#7049a5;padding:8px 12px;border-radius:9px;white-space:nowrap}
+.habit button.completed{background:#e2f5e7;color:#32804c}
+.delete{background:transparent;color:#aa7799;padding:5px}
+.habit-summary{font-size:13px;color:#777;margin-bottom:12px}
 .goal{font-size:14px;line-height:1.5}
 .progress{height:8px;background:#eee8f5;border-radius:10px;margin-top:10px;overflow:hidden}
 .bar{height:100%;background:#9568ca;width:0%;border-radius:10px}
@@ -86,17 +90,11 @@ nav a{color:#7951b5;text-decoration:none;font-size:12px;text-align:center}
 
   <section class="section" id="habits">
     <h2>Daily Habits</h2>
-    <div class="card habit">
-      <span>💧 Drink water</span>
-      <button onclick="habit(this)">Mark done</button>
-    </div>
-    <div class="card habit">
-      <span>📚 Read something</span>
-      <button onclick="habit(this)">Mark done</button>
-    </div>
-    <div class="card habit">
-      <span>🏃 Exercise</span>
-      <button onclick="habit(this)">Mark done</button>
+    <div class="habit-summary" id="habitSummary">0 of 0 habits completed today</div>
+    <div id="habitList"></div>
+    <div class="form">
+      <input id="habitInput" type="text" placeholder="Add your own habit...">
+      <button class="add" onclick="addHabit()">+ Add</button>
     </div>
   </section>
 
@@ -122,11 +120,30 @@ nav a{color:#7951b5;text-decoration:none;font-size:12px;text-align:center}
 
 <script>
 let tasks=JSON.parse(localStorage.getItem("dayoraTasks")||"[]");
+let habits=JSON.parse(localStorage.getItem("dayoraHabits")||"null");
+
+if(!Array.isArray(habits)){
+  habits=[
+    {id:1,name:"💧 Drink water",done:false},
+    {id:2,name:"📚 Read something",done:false},
+    {id:3,name:"🏃 Exercise",done:false}
+  ];
+}
+
+const today=new Date().toLocaleDateString("en-CA");
+let savedHabitDate=localStorage.getItem("dayoraHabitDate");
+
+if(savedHabitDate!==today){
+  habits.forEach(h=>h.done=false);
+  localStorage.setItem("dayoraHabitDate",today);
+  localStorage.setItem("dayoraHabits",JSON.stringify(habits));
+}
 
 function save(){
   localStorage.setItem("dayoraTasks",JSON.stringify(tasks));
   render();
 }
+
 function addTask(){
   const input=document.getElementById("taskInput");
   const value=input.value.trim();
@@ -135,54 +152,140 @@ function addTask(){
   input.value="";
   save();
 }
+
 function toggleTask(i){
   tasks[i].done=!tasks[i].done;
   save();
 }
+
 function deleteTask(i){
   tasks.splice(i,1);
   save();
 }
+
+function saveHabits(){
+  localStorage.setItem("dayoraHabits",JSON.stringify(habits));
+  localStorage.setItem("dayoraHabitDate",today);
+  renderHabits();
+}
+
+function addHabit(){
+  const input=document.getElementById("habitInput");
+  const value=input.value.trim();
+  if(!value)return;
+
+  habits.push({
+    id:Date.now(),
+    name:value,
+    done:false
+  });
+
+  input.value="";
+  saveHabits();
+}
+
+function toggleHabit(id){
+  const item=habits.find(h=>h.id===id);
+  if(!item)return;
+  item.done=!item.done;
+  saveHabits();
+}
+
+function deleteHabit(id){
+  habits=habits.filter(h=>h.id!==id);
+  saveHabits();
+}
+
+function renderHabits(){
+  const list=document.getElementById("habitList");
+  list.innerHTML="";
+
+  if(!habits.length){
+    list.innerHTML='<div class="empty">No habits yet. Add your first habit!</div>';
+  }
+
+  habits.forEach(h=>{
+    const card=document.createElement("div");
+    card.className="card habit";
+
+    const name=document.createElement("span");
+    name.className="habit-name";
+    name.textContent=h.name;
+
+    const btn=document.createElement("button");
+    btn.textContent=h.done?"Done ✓":"Mark done";
+    if(h.done)btn.className="completed";
+    btn.onclick=()=>toggleHabit(h.id);
+
+    const del=document.createElement("button");
+    del.className="delete";
+    del.textContent="✕";
+    del.setAttribute("aria-label","Delete habit");
+    del.onclick=()=>deleteHabit(h.id);
+
+    card.append(name,btn,del);
+    list.appendChild(card);
+  });
+
+  const completed=habits.filter(h=>h.done).length;
+  document.getElementById("habitSummary").textContent=
+    completed+" of "+habits.length+" habits completed today";
+}
+
 function render(){
   const list=document.getElementById("taskList");
   list.innerHTML="";
-  if(!tasks.length)list.innerHTML='<div class="empty">No tasks yet. Add your first task!</div>';
+
+  if(!tasks.length){
+    list.innerHTML='<div class="empty">No tasks yet. Add your first task!</div>';
+  }
+
   tasks.forEach((t,i)=>{
     const item=document.createElement("div");
     item.className="card task"+(t.done?" done":"");
+
     const check=document.createElement("input");
     check.type="checkbox";
     check.checked=t.done;
     check.onchange=()=>toggleTask(i);
+
     const name=document.createElement("span");
     name.className="task-name";
     name.textContent=t.text;
+
     const del=document.createElement("button");
     del.textContent="✕";
     del.style.color="#aa7799";
     del.onclick=()=>deleteTask(i);
+
     item.append(check,name,del);
     list.appendChild(item);
   });
+
   const completed=tasks.filter(t=>t.done).length;
   document.getElementById("total").textContent=tasks.length;
   document.getElementById("done").textContent=completed;
+
   const pct=tasks.length?Math.round(completed/tasks.length*100):0;
   document.getElementById("percent").textContent=pct+"%";
   document.getElementById("goalBar").style.width=pct+"%";
 }
-function habit(btn){
-  const done=btn.textContent==="Done ✓";
-  btn.textContent=done?"Mark done":"Done ✓";
-  btn.style.background=done?"#eee5fa":"#e2f5e7";
-  btn.style.color=done?"#7049a5":"#32804c";
-}
+
 document.getElementById("taskInput").addEventListener("keydown",e=>{
   if(e.key==="Enter")addTask();
 });
+
+document.getElementById("habitInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter")addHabit();
+});
+
 document.getElementById("date").textContent=
-  new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  new Date().toLocaleDateString("en-US",{
+    weekday:"long",month:"long",day:"numeric",year:"numeric"
+  });
+
 render();
+renderHabits();
 </script>
 </body>
 </html>
